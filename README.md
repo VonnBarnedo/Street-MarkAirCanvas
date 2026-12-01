@@ -1,6 +1,6 @@
 # Street-Mark AirCanvas — First Prototype
 
-An AI-Assisted Touchless Infrastructure Inspection and Reporting System for Philippine Municipal Infrastructure (SDG 11 – Sustainable Cities and Communities)
+An AI-Assisted Touchless Infrastructure Inspection and Reporting System for Philippine Municipal Infrastructure
 
 This repository implements the **First Prototype** milestone (Stages 1–5 of the project plan): live webcam feed, MediaPipe Hand Landmarker (21 landmarks), stabilized gesture recognition, transparent AirCanvas drawing with undo/clear, and annotated PNG image capture.
 
@@ -51,13 +51,3 @@ Then open `http://127.0.0.1:8080` in Chrome or Edge.
 | **Open Palm** | Pause / safe hover mode | Prevents accidental strokes while moving hand |
 | **Closed Fist (Hold 1.2s)** | Clear current annotations | Hold progress bar prevents accidental wipes |
 | **Thumbs-Up (Hold 1.2s)** | Capture annotated image | Composites live video + AirCanvas into a PNG |
-
-## Prototype Testing Checklist (Section 12)
-
-- [ ] **Camera access:** Click *Start Camera* and confirm live feed appears.
-- [ ] **Hand detection:** Raise one hand and verify `Hand: Detected` pill turns green.
-- [ ] **Landmark tracking:** Confirm all 21 landmarks and skeleton follow hand movement accurately.
-- [ ] **Gesture recognition:** Test Pointing, Pinch, Open Palm, Closed Fist, and Thumbs-Up against the live Gesture Guide.
-- [ ] **Gesture stability:** Adjust *Stabilization Frames* (1–10) and confirm small jitters do not switch modes.
-- [ ] **AirCanvas drawing:** Pinch to draw, release to stop; test *Undo Stroke*, *Clear Canvas*, colors, and brush size.
-- [ ] **Image capture:** Click *Capture Annotated Image* (or hold Thumbs-Up) and verify the exported PNG includes both the camera frame and annotations.
