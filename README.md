@@ -1,6 +1,6 @@
 # Street-Mark AirCanvas — First Prototype
 
-**Project Title:** An AI-Assisted Touchless Infrastructure Inspection and Reporting System for Philippine Municipal Infrastructure (SDG 11 – Sustainable Cities and Communities)
+An AI-Assisted Touchless Infrastructure Inspection and Reporting System for Philippine Municipal Infrastructure (SDG 11 – Sustainable Cities and Communities)
 
 This repository implements the **First Prototype** milestone (Stages 1–5 of the project plan): live webcam feed, MediaPipe Hand Landmarker (21 landmarks), stabilized gesture recognition, transparent AirCanvas drawing with undo/clear, and annotated PNG image capture.
 
@@ -39,12 +39,6 @@ Double-click `start-app.bat` in the project folder. It starts a local Python ser
 python -m http.server 8080 --bind 127.0.0.1
 ```
 Then open `http://127.0.0.1:8080` in Chrome or Edge.
-
-### Option 4: Deploy Live with GitHub Pages (HTTPS for Desktop & Mobile)
-1. Push this repository to GitHub.
-2. Open **Settings → Pages** in your GitHub repository.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, select **`main`** and **`/ (root)`**, then click **Save**.
-4. Open your generated `https://<your-username>.github.io/<repo-name>/` URL on desktop or mobile to test touchless camera annotation outdoors without a local server.
 
 > **Note:** An active internet connection is required on first load to fetch `@mediapipe/tasks-vision` and the pretrained `hand_landmarker.task` model from CDN.
 
