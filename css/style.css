@@ -98,15 +98,20 @@ body {
 .brand-badge {
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   border-radius: var(--radius-md);
   background: var(--amber-500);
-  color: var(--bg-asphalt);
-  font-weight: 800;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
+  border: 2px solid #ffffff;
+  overflow: hidden;
   display: grid;
   place-items: center;
-  border: 2px solid #ffffff;
+}
+
+.brand-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-text h1 {
