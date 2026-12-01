@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Street-Mark AirCanvas — Touchless Infrastructure Inspection Prototype</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">SM</div>
+      <div class="brand-text">
+        <h1>Street-Mark AirCanvas</h1>
+        <p class="subtitle">AI-Assisted Touchless Infrastructure Inspection &middot; First Prototype</p>
+      </div>
+    </div>
+
+    <div class="header-status-group" role="status" aria-live="polite">
+      <div class="status-pill" id="cameraStatusPill" data-state="idle">
+        <span class="status-dot"></span>
+        <span class="status-label">Camera: Off</span>
+      </div>
+      <div class="status-pill" id="handStatusPill" data-state="idle">
+        <span class="status-dot"></span>
+        <span class="status-label">Hand: Waiting</span>
+      </div>
+      <div class="status-pill gesture-pill" id="gestureStatusPill" data-state="idle">
+        <span class="status-label">Gesture: None</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace-grid">
+    <!-- Left / Primary Stage: Live Camera + Landmarks + AirCanvas -->
+    <section class="stage-panel" aria-label="Live Inspection Stage">
+      <div class="stage-toolbar">
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-primary" id="startCameraBtn">
+            Start Camera
+          </button>
+          <button type="button" class="btn btn-secondary" id="stopCameraBtn" disabled>
+            Stop Camera
+          </button>
+          <label class="select-wrap" for="cameraSelect" title="Select Camera Device">
+            <span class="sr-only">Camera Device</span>
+            <select id="cameraSelect" class="select-input" disabled>
+              <option value="">Default Camera</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="toolbar-group">
+          <label class="toggle-chip" title="Mirror video horizontally (recommended for front webcam)">
+            <input type="checkbox" id="mirrorToggle" checked />
+            <span>Mirror View</span>
+          </label>
+          <label class="toggle-chip" title="Show MediaPipe 21 hand landmarks">
+            <input type="checkbox" id="landmarksToggle" checked />
+            <span>21 Landmarks</span>
+          </label>
+          <label class="toggle-chip" title="Allow mouse drawing to test without webcam">
+            <input type="checkbox" id="mouseFallbackToggle" />
+            <span>Mouse Test</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Layered Viewport -->
+      <div class="viewport-wrapper" id="viewportWrapper">
+        <video id="cameraVideo" class="viewport-layer mirrored" playsinline autoplay muted></video>
+        <canvas id="drawingCanvas" class="viewport-layer" aria-label="AirCanvas Annotation Layer"></canvas>
+        <canvas id="landmarkCanvas" class="viewport-layer" aria-label="Hand Landmarks Overlay"></canvas>
+
+        <!-- Empty / Startup Overlay -->
+        <div class="viewport-placeholder" id="viewportPlaceholder">
+          <div class="placeholder-card">
+            <div class="placeholder-icon" aria-hidden="true">📷</div>
+            <h2>Ready for Touchless Inspection</h2>
+            <p>
+              Click <strong>Start Camera</strong> to activate the live feed and MediaPipe Hand Landmarker.
+              Use hand gestures to annotate road hazards without touching the screen.
+            </p>
+            <button type="button" class="btn btn-accent btn-lg" id="placeholderStartBtn">
+              Activate Camera &amp; Hand Tracking
+            </button>
+          </div>
+        </div>
+
+        <!-- HUD Overlays inside Viewport -->
+        <div class="hud-top-left" id="hudGestureBanner" hidden>
+          <span class="hud-tag" id="hudModeTag">HOVER</span>
+          <span class="hud-gesture-name" id="hudGestureName">No Gesture</span>
+        </div>
+
+        <!-- Hold-to-Confirm Progress Bar (for Closed Fist Clear / Thumbs-up Capture) -->
+        <div class="hud-hold-bar" id="holdProgressContainer" hidden>
+          <div class="hud-hold-text" id="holdProgressLabel">Hold gesture...</div>
+          <div class="hud-hold-track">
+            <div class="hud-hold-fill" id="holdProgressFill"></div>
+          </div>
+        </div>
+
+        <!-- Capture Flash Feedback -->
+        <div class="capture-flash" id="captureFlash" aria-hidden="true"></div>
+      </div>
+
+      <!-- Annotation & Capture Controls -->
+      <div class="action-bar">
+        <div class="brush-controls">
+          <span class="control-label">Marker:</span>
+          <div class="color-swatches" role="radiogroup" aria-label="Annotation Color">
+            <button type="button" class="swatch active" data-color="#F59E0B" style="--swatch:#F59E0B" title="Safety Amber" aria-label="Safety Amber"></button>
+            <button type="button" class="swatch" data-color="#DC2626" style="--swatch:#DC2626" title="Hazard Red" aria-label="Hazard Red"></button>
+            <button type="button" class="swatch" data-color="#2563EB" style="--swatch:#2563EB" title="Municipal Blue" aria-label="Municipal Blue"></button>
+            <button type="button" class="swatch" data-color="#16A34A" style="--swatch:#16A34A" title="Verified Green" aria-label="Verified Green"></button>
+            <button type="button" class="swatch swatch-white" data-color="#FFFFFF" style="--swatch:#FFFFFF" title="High-Vis White" aria-label="High-Vis White"></button>
+          </div>
+
+          <label class="range-wrap" for="brushSizeInput">
+            <span class="control-label">Size: <strong id="brushSizeValue">6</strong>px</span>
+            <input type="range" id="brushSizeInput" min="2" max="18" value="6" />
+          </label>
+        </div>
+
+        <div class="canvas-actions">
+          <button type="button" class="btn btn-secondary" id="undoBtn" disabled>
+            Undo Stroke
+          </button>
+          <button type="button" class="btn btn-danger-outline" id="clearBtn" disabled>
+            Clear Canvas
+          </button>
+          <button type="button" class="btn btn-accent" id="captureBtn" disabled>
+            Capture Annotated Image
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Error / System Notice Banner -->
+      <div class="notice-banner" id="noticeBanner" role="alert" hidden></div>
+    </section>
+
+    <!-- Right Sidebar: Gesture Guide, Stabilization & Telemetry, Captured Preview -->
+    <aside class="side-panel" aria-label="Inspection Controls and Guide">
+      <!-- Gesture Guide Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Gesture Guide</h2>
+          <span class="badge badge-navy">5 Gestures</span>
+        </div>
+        <ul class="gesture-list" id="gestureGuideList">
+          <li class="gesture-item" data-gesture="POINTING">
+            <div class="gesture-icon">☝️</div>
+            <div class="gesture-info">
+              <strong>Pointing Finger</strong>
+              <span>Move annotation cursor</span>
+            </div>
+            <span class="gesture-state-tag">Cursor</span>
+          </li>
+          <li class="gesture-item" data-gesture="PINCH">
+            <div class="gesture-icon">🤏</div>
+            <div class="gesture-info">
+              <strong>Pinch (Thumb + Index)</strong>
+              <span>Draw over camera feed</span>
+            </div>
+            <span class="gesture-state-tag">Draw</span>
+          </li>
+          <li class="gesture-item" data-gesture="OPEN_PALM">
+            <div class="gesture-icon">🖐️</div>
+            <div class="gesture-info">
+              <strong>Open Palm</strong>
+              <span>Pause / safe hover mode</span>
+            </div>
+            <span class="gesture-state-tag">Pause</span>
+          </li>
+          <li class="gesture-item" data-gesture="CLOSED_FIST">
+            <div class="gesture-icon">✊</div>
+            <div class="gesture-info">
+              <strong>Closed Fist (Hold 1.2s)</strong>
+              <span>Clear current annotations</span>
+            </div>
+            <span class="gesture-state-tag">Clear</span>
+          </li>
+          <li class="gesture-item" data-gesture="THUMBS_UP">
+            <div class="gesture-icon">👍</div>
+            <div class="gesture-info">
+              <strong>Thumbs-Up (Hold 1.2s)</strong>
+              <span>Confirm &amp; capture image</span>
+            </div>
+            <span class="gesture-state-tag">Capture</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Capture Preview Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Annotated Capture</h2>
+          <span class="badge badge-amber" id="captureCountBadge">0 saved</span>
+        </div>
+        <div class="capture-preview-box" id="capturePreviewBox">
+          <p class="empty-hint">
+            Captured composite images (live video + AirCanvas drawing) will appear here for inspection and PNG export.
+          </p>
+        </div>
+        <div class="capture-preview-actions" id="capturePreviewActions" hidden>
+          <a id="downloadLatestBtn" class="btn btn-primary btn-sm" download>
+            Download PNG
+          </a>
+          <button type="button" class="btn btn-secondary btn-sm" id="openModalBtn">
+            Full Preview
+          </button>
+        </div>
+        <div class="capture-tray" id="captureTray" hidden></div>
+      </section>
+
+      <!-- Stabilization & Evaluation Telemetry (Section 12 Testing Support) -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Detection Telemetry</h2>
+          <span class="badge badge-slate">Stage 2–3</span>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="metric-box">
+            <span class="metric-label">FPS</span>
+            <strong class="metric-value" id="metricFps">0</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Latency</span>
+            <strong class="metric-value" id="metricLatency">0 ms</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Pinch Ratio</span>
+            <strong class="metric-value" id="metricPinch">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Strokes</span>
+            <strong class="metric-value" id="metricStrokes">0</strong>
+          </div>
+        </div>
+
+        <div class="tuning-controls">
+          <label class="tuning-row" for="stabilityFramesInput">
+            <span>Stabilization Frames: <strong id="stabilityFramesValue">4</strong></span>
+            <input type="range" id="stabilityFramesInput" min="1" max="10" value="4" />
+          </label>
+          <label class="tuning-row" for="pinchThresholdInput">
+            <span>Pinch Sensitivity: <strong id="pinchThresholdValue">0.36</strong></span>
+            <input type="range" id="pinchThresholdInput" min="0.22" max="0.55" step="0.02" value="0.36" />
+          </label>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Fullscreen Capture Preview Modal -->
+  <div class="modal-backdrop" id="previewModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Annotated Inspection Capture</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="closeModalBtn">Close</button>
+      </div>
+      <div class="modal-body">
+        <img id="modalImage" alt="Full preview of captured annotated inspection frame" />
+        <p class="modal-meta" id="modalMeta"></p>
+      </div>
+      <div class="modal-footer">
+        <a id="modalDownloadBtn" class="btn btn-primary" download>Download PNG</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Entry Point (ES Modules) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
