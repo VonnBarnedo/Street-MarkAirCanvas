@@ -40,6 +40,9 @@ python -m http.server 8080 --bind 127.0.0.1
 ```
 Then open `http://127.0.0.1:8080` in Chrome or Edge.
 
+### Option 4: Live Test via GitHub Pages
+`https://vonnbarnedo.github.io/Street-MarkAirCanvas/`
+
 > **Note:** An active internet connection is required on first load to fetch `@mediapipe/tasks-vision` and the pretrained `hand_landmarker.task` model from CDN.
 
 ## Supported Hand Gestures
