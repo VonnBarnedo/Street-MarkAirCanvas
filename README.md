@@ -1,56 +1,48 @@
-# Street-Mark AirCanvas — First Prototype
+# Street-Mark AirCanvas
 
-An AI-Assisted Touchless Infrastructure Inspection and Reporting System for Philippine Municipal Infrastructure
+**Project Title:** An AI-Assisted Touchless Infrastructure Inspection and Reporting System for Philippine Municipal Infrastructure (SDG 11 – Sustainable Cities and Communities)
 
-This repository implements the **First Prototype** milestone (Stages 1–5 of the project plan): live webcam feed, MediaPipe Hand Landmarker (21 landmarks), stabilized gesture recognition, transparent AirCanvas drawing with undo/clear, and annotated PNG image capture.
+Street-Mark AirCanvas is a web-based touchless road hazard annotation and municipal inspection reporting system combining live webcam capture, MediaPipe Hand Landmarker tracking, HTML Canvas spatial annotation, GPS tagging, and an Administrative Review Dashboard with interactive spatial mapping.
 
 ## Project Structure
 
 ```text
 Street-Mark AirCanvas/
-├── index.html                 # Main prototype workspace
+├── index.html                   # Inspector AirCanvas + Hazard Report & GPS Workspace
 ├── css/
-│   └── style.css              # High-contrast outdoor light theme (Slate, Municipal Navy, Safety Amber)
+│   └── style.css                # High-contrast outdoor Light Mode (Slate, Navy, Safety Amber)
 ├── js/
-│   ├── app.js                 # Main controller & frame loop
-│   ├── camera.js              # Stage 1: MediaDevices getUserMedia() & camera selector
-│   ├── handTracking.js        # Stage 2: MediaPipe Hand Landmarker & 21-landmark renderer
-│   ├── gestureRecognition.js  # Stage 3: 5-gesture classifier + consecutive-frame stabilization
-│   ├── aircanvas.js           # Stage 4: Transparent HTML Canvas drawing, smoothing, undo/clear
-│   └── imageCapture.js        # Stage 5: Video + canvas composite capture & PNG export
-├── start-app.bat              # One-click Windows local server launcher
-├── .gitignore
+│   ├── app.js                   # Inspector workspace & report controller
+│   ├── camera.js                # MediaDevices getUserMedia() & camera selector
+│   ├── handTracking.js          # MediaPipe Hand Landmarker (21 landmarks)
+│   ├── gestureRecognition.js    # 5-gesture classifier & frame stabilization
+│   ├── aircanvas.js             # Transparent HTML Canvas drawing, smoothing, undo/clear
+│   ├── imageCapture.js          # Composite video + annotation PNG capture
+│   ├── gps.js                   # Browser Geolocation integration
+│   ├── supabaseConfig.js        # Backend client configuration
+│   └── supabaseClient.js        # Data, storage & authentication service layer
+├── admin/
+│   ├── dashboard.html           # Administrative Portal (Overview, Reports, Hazard Map)
+│   ├── dashboard.css            # Administrative Dashboard styling
+│   └── dashboard.js             # Dashboard views, filtering, status updates & Leaflet map
 └── README.md
 ```
 
-## How to Run Locally
-
-Because this prototype uses **ES Modules** and the **Browser MediaDevices Camera API**, serve it over `http://127.0.0.1` / `localhost` or HTTPS (opening `index.html` directly via `file://` will block ES module imports).
-
-### Option 1: One-Click Windows Launcher (Easiest)
-Double-click `start-app.bat` in the project folder. It starts a local Python server on `http://127.0.0.1:8080` and opens your browser automatically. Keep the terminal window open while using the app.
-
-### Option 2: VS Code Live Server
-1. Open this folder in VS Code.
-2. Right-click `index.html` → **Open with Live Server**.
-
-### Option 3: Python Built-in HTTP Server (PowerShell / Terminal)
-```bash
-python -m http.server 8080 --bind 127.0.0.1
-```
-Then open `http://127.0.0.1:8080` in Chrome or Edge.
-
-### Option 4: Live Test via GitHub Pages
-`https://vonnbarnedo.github.io/Street-MarkAirCanvas/`
-
-> **Note:** An active internet connection is required on first load to fetch `@mediapipe/tasks-vision` and the pretrained `hand_landmarker.task` model from CDN.
-
 ## Supported Hand Gestures
 
-| Gesture | Action | Notes |
+| Gesture | Action | Recognition Rule |
 | --- | --- | --- |
-| **Pointing Finger** | Move annotation cursor | Index extended; other fingers folded |
-| **Pinch (Thumb + Index)** | Draw on AirCanvas | Normalized by palm size with release hysteresis |
-| **Open Palm** | Pause / safe hover mode | Prevents accidental strokes while moving hand |
-| **Closed Fist (Hold 1.2s)** | Clear current annotations | Hold progress bar prevents accidental wipes |
-| **Thumbs-Up (Hold 1.2s)** | Capture annotated image | Composites live video + AirCanvas into a PNG |
+| **Pointing (1 Finger)** | Draw on AirCanvas | Index finger extended; middle, ring, and pinky folded |
+| **Peace Sign (2 Fingers)** | Move cursor without drawing | Index and middle fingers extended; ring and pinky folded |
+| **Open Palm** | Pause / safe hover mode | Four to five fingers extended |
+| **Closed Fist (Hold 1.2s)** | Clear current annotations | All fingers folded |
+| **Thumbs-Up (Hold 1.2s)** | Capture annotated image | Thumb extended upward; other four fingers folded |
+
+## System Capabilities Checklist
+
+- [ ] Live webcam feed with camera switching and horizontal mirror toggle.
+- [ ] MediaPipe 21-landmark hand tracking with automatic GPU-to-CPU fallback.
+- [ ] Touchless drawing via **Pointing (1 Finger)** and cursor hover via **Peace Sign (2 Fingers)** with consecutive-frame stabilization.
+- [ ] Composite PNG evidence capture combining live video frame, annotations, and timestamp footer.
+- [ ] Hazard classification, severity selection, description entry, and browser GPS coordinate tagging.
+- [ ] Protected Administrative Dashboard with Overview metrics, searchable/filterable Inspection Reports, evidence viewer, status management, and Leaflet GPS Hazard Map.

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Street-Mark AirCanvas</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"
+  />
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <!-- Administrator Sign-In Gate (Section 3.1 & 5.3) -->
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <strong>Street-Mark AirCanvas</strong>
+          <small>Municipal Administration Portal</small>
+        </div>
+      </div>
+
+      <h1>Administrator Sign-In</h1>
+      <p class="auth-subtitle">
+        Authorized administrator accounts only. Sign in to review submitted road hazard inspections and update report statuses.
+      </p>
+
+      <div class="auth-mode-notice" id="authModeNotice"></div>
+
+      <form id="adminLoginForm" novalidate>
+        <label class="auth-field" for="adminEmailInput">
+          <span>Administrator Email</span>
+          <input
+            type="email"
+            id="adminEmailInput"
+            autocomplete="username"
+            placeholder="admin@municipality.gov.ph"
+            required
+          />
+        </label>
+
+        <label class="auth-field" for="adminPasswordInput">
+          <span>Password</span>
+          <input
+            type="password"
+            id="adminPasswordInput"
+            autocomplete="current-password"
+            placeholder="Enter administrator password"
+            required
+          />
+        </label>
+
+        <div class="auth-error" id="authErrorBox" role="alert" hidden></div>
+
+        <button type="submit" class="primary-button auth-submit" id="loginSubmitBtn">
+          Sign In to Dashboard
+        </button>
+
+        <button type="button" class="secondary-button auth-demo-fill" id="fillDemoCredsBtn" hidden>
+          Fill Demo Admin Credentials
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="../index.html">← Return to Inspector AirCanvas</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Protected Admin Shell (hidden until authenticated) -->
+  <div class="admin-shell" id="adminShell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="../index.html" aria-label="Street-Mark AirCanvas home">
+        <!-- Blank orange square placeholder matching main AirCanvas header -->
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span><strong>Street-Mark</strong><small>AirCanvas Admin</small></span>
+      </a>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Admin navigation">
+        <button type="button" class="nav-link active" data-view="overview">
+          <span class="nav-icon">▦</span> Overview
+        </button>
+        <button type="button" class="nav-link" data-view="reports">
+          <span class="nav-icon">▤</span> Inspection Reports
+          <span class="nav-count" id="navReportCount">0</span>
+        </button>
+        <button type="button" class="nav-link" data-view="map">
+          <span class="nav-icon">⌖</span> Hazard Map
+          <span class="nav-count" id="navMapCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="demo-note" id="sidebarEnvBox">
+          <span class="demo-dot" id="sidebarEnvDot"></span>
+          <div>
+            <strong id="sidebarEnvTitle">Demo environment</strong>
+            <small id="sidebarEnvSub">Local preview records</small>
+          </div>
+        </div>
+        <button type="button" class="sidebar-reset-btn" id="resetDemoBtn" hidden>
+          Reset Sample Data
+        </button>
+        <a class="back-link" href="../index.html">← Back to AirCanvas</a>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button type="button" class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation">☰</button>
+        <div class="breadcrumb">
+          Street-Mark AirCanvas <span>/</span> <strong id="breadcrumbCurrent">Overview</strong>
+        </div>
+
+        <div class="topbar-right">
+          <span class="environment-pill" id="environmentPill">DEMO / SAMPLE DATA</span>
+          <button type="button" class="icon-text-btn" id="refreshBtn" title="Reload reports">
+            ↻ Refresh
+          </button>
+          <div class="avatar" id="adminAvatar">AD</div>
+          <div class="admin-label">
+            <strong id="adminNameLabel">Administrator</strong>
+            <small id="adminEmailLabel">admin@streetmark.demo</small>
+          </div>
+          <button type="button" class="signout-btn" id="signOutBtn">Sign Out</button>
+        </div>
+      </header>
+
+      <!-- Global Loading / Error State Banner -->
+      <div class="status-banner loading" id="loadingBanner" hidden>
+        Loading inspection reports...
+      </div>
+      <div class="status-banner error" id="errorBanner" role="alert" hidden></div>
+
+      <!-- VIEW 1: Overview -->
+      <section class="page-content" id="overviewView">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Dashboard overview</h1>
+            <p class="muted">Monitor municipal road hazard inspections and review status activity.</p>
+          </div>
+          <div class="date-chip" id="todayLabel"></div>
+        </div>
+
+        <div class="notice" id="overviewEnvNotice"></div>
+
+        <div class="stat-grid">
+          <article class="stat-card">
+            <div class="stat-top"><span>Total reports</span><span class="stat-icon blue">▤</span></div>
+            <strong id="totalReports">0</strong>
+            <small id="totalSubLabel">Calculated from active records</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Pending review</span><span class="stat-icon amber">◷</span></div>
+            <strong id="pendingReports">0</strong>
+            <small>Awaiting administrator review</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Under review</span><span class="stat-icon violet">⌕</span></div>
+            <strong id="reviewReports">0</strong>
+            <small>Currently being assessed</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Resolved</span><span class="stat-icon green">✓</span></div>
+            <strong id="resolvedReports">0</strong>
+            <small>Marked as addressed</small>
+          </article>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Recent inspection reports</h2>
+                <p class="muted">Latest hazard submissions</p>
+              </div>
+              <button type="button" class="text-button" data-go="reports">View all reports →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>REPORT</th>
+                    <th>HAZARD</th>
+                    <th>SEVERITY</th>
+                    <th>DATE</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="recentTableBody"></tbody>
+              </table>
+              <div class="empty-state" id="recentEmptyState" hidden>No inspection reports available yet.</div>
+            </div>
+          </section>
+
+          <section class="panel summary-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Hazard categories</h2>
+                <p class="muted">Distribution across current records</p>
+              </div>
+            </div>
+            <div id="categorySummary" class="category-summary"></div>
+            <div class="summary-foot" id="categorySummaryFoot">Calculated dynamically from current data source.</div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Inspection Reports -->
+      <section class="page-content" id="reportsView" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">REPORT MANAGEMENT</p>
+            <h1>Inspection reports</h1>
+            <p class="muted">Search, filter, inspect annotated evidence, and manage hazard report statuses.</p>
+          </div>
+          <span class="records-label" id="recordsLabel">0 records</span>
+        </div>
+
+        <div class="panel report-panel">
+          <div class="filters">
+            <label class="search-box">
+              <span>⌕</span>
+              <input id="searchInput" type="search" placeholder="Search report ID, hazard, location, or inspector..." />
+            </label>
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="all">All statuses</option>
+              <option>Pending</option>
+              <option>Under Review</option>
+              <option>Resolved</option>
+              <option>Rejected</option>
+            </select>
+            <select id="categoryFilter" aria-label="Filter by category">
+              <option value="all">All categories</option>
+            </select>
+            <select id="severityFilter" aria-label="Filter by severity">
+              <option value="all">All severities</option>
+              <option>High</option>
+              <option>Medium</option>
+              <option>Low</option>
+            </select>
+            <input id="dateFilter" type="date" aria-label="Filter by date submitted" title="Filter by submission date" />
+            <button type="button" class="clear-filters-btn" id="clearFiltersBtn" hidden>Reset</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>REPORT ID</th>
+                  <th>HAZARD CATEGORY</th>
+                  <th>LOCATION</th>
+                  <th>INSPECTOR</th>
+                  <th>SEVERITY</th>
+                  <th>DATE SUBMITTED</th>
+                  <th>STATUS</th>
+                  <th>ACTION</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTableBody"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState" hidden>No reports match your search or filters.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Hazard Map (Section 6 Recommended Addition — Leaflet / OpenStreetMap) -->
+      <section class="page-content" id="mapView" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">SPATIAL OVERVIEW</p>
+            <h1>Reported hazard map</h1>
+            <p class="muted">Plot GPS-tagged inspection reports across municipal roads. Click any marker to inspect details.</p>
+          </div>
+          <span class="records-label" id="mapCountLabel">0 GPS-tagged reports</span>
+        </div>
+
+        <div class="panel map-panel">
+          <div class="map-toolbar">
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-dot high"></span> High Severity</span>
+              <span class="legend-item"><span class="legend-dot medium"></span> Medium Severity</span>
+              <span class="legend-item"><span class="legend-dot low"></span> Low Severity</span>
+            </div>
+            <div class="map-filters">
+              <select id="mapStatusFilter" aria-label="Filter map by status">
+                <option value="all">All statuses</option>
+                <option>Pending</option>
+                <option>Under Review</option>
+                <option>Resolved</option>
+                <option>Rejected</option>
+              </select>
+              <button type="button" class="secondary-button" id="fitMapBoundsBtn">Fit All Markers</button>
+            </div>
+          </div>
+
+          <div id="hazardMapContainer" class="hazard-map-container" aria-label="Interactive Hazard Map"></div>
+          <div class="map-footnote" id="mapFootnote"></div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        Street-Mark AirCanvas <span>·</span> Administrative Dashboard <span>·</span>
+        <span id="footerModeText">Demo build</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Report Details & Status Update Modal -->
+  <div class="modal-backdrop" id="detailModal" hidden>
+    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal-heading">
+        <div>
+          <p class="eyebrow" id="detailEyebrow">INSPECTION RECORD</p>
+          <h2 id="detailTitle">Report details</h2>
+        </div>
+        <button type="button" class="close-button" id="closeModal" aria-label="Close">×</button>
+      </div>
+
+      <div id="detailContent"></div>
+
+      <div class="modal-status-feedback" id="modalStatusFeedback" hidden></div>
+
+      <div class="modal-actions">
+        <label for="detailStatus">Update status</label>
+        <select id="detailStatus">
+          <option>Pending</option>
+          <option>Under Review</option>
+          <option>Resolved</option>
+          <option>Rejected</option>
+        </select>
+        <button type="button" class="primary-button" id="saveStatus">Save status</button>
+      </div>
+    </section>
+  </div>
+
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"
+  ></script>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

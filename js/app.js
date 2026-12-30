@@ -13,6 +13,8 @@ import {
 } from './gestureRecognition.js';
 import { AirCanvas } from './aircanvas.js';
 import { captureAnnotatedImage } from './imageCapture.js';
+import { requestCurrentLocation } from './gps.js';
+import { submitInspectionReport, getBackendMode } from './supabaseClient.js';
 
 const HOLD_DURATION_MS = 1200; // Hold time for Closed Fist (Clear) and Thumbs-Up (Capture)
 const ACTION_COOLDOWN_MS = 1800;
@@ -64,18 +66,33 @@ const els = {
 
   metricFps: document.getElementById('metricFps'),
   metricLatency: document.getElementById('metricLatency'),
-  metricPinch: document.getElementById('metricPinch'),
+  metricFingers: document.getElementById('metricFingers'),
   metricStrokes: document.getElementById('metricStrokes'),
   stabilityFramesInput: document.getElementById('stabilityFramesInput'),
   stabilityFramesValue: document.getElementById('stabilityFramesValue'),
-  pinchThresholdInput: document.getElementById('pinchThresholdInput'),
-  pinchThresholdValue: document.getElementById('pinchThresholdValue'),
+  smoothingInput: document.getElementById('smoothingInput'),
+  smoothingValue: document.getElementById('smoothingValue'),
 
   previewModal: document.getElementById('previewModal'),
   modalImage: document.getElementById('modalImage'),
   modalMeta: document.getElementById('modalMeta'),
   modalDownloadBtn: document.getElementById('modalDownloadBtn'),
   closeModalBtn: document.getElementById('closeModalBtn'),
+
+  backendModeBadge: document.getElementById('backendModeBadge'),
+  reportForm: document.getElementById('inspectionReportForm'),
+  hazardCategoryInput: document.getElementById('hazardCategoryInput'),
+  severityInput: document.getElementById('severityInput'),
+  locationSummaryInput: document.getElementById('locationSummaryInput'),
+  inspectorNameInput: document.getElementById('inspectorNameInput'),
+  descriptionInput: document.getElementById('descriptionInput'),
+  gpsStatusBadge: document.getElementById('gpsStatusBadge'),
+  gpsCoordsDisplay: document.getElementById('gpsCoordsDisplay'),
+  getGpsBtn: document.getElementById('getGpsBtn'),
+  clearGpsBtn: document.getElementById('clearGpsBtn'),
+  evidenceIndicator: document.getElementById('evidenceIndicator'),
+  submitReportBtn: document.getElementById('submitReportBtn'),
+  reportFeedback: document.getElementById('reportFeedback'),
 };
 
 // Core modules
@@ -83,7 +100,6 @@ const camera = new CameraManager(els.video);
 const handTracker = new HandTracker();
 const gestureRecognizer = new GestureRecognizer({
   stabilityFrames: Number(els.stabilityFramesInput.value),
-  pinchThreshold: Number(els.pinchThresholdInput.value),
 });
 const airCanvas = new AirCanvas(els.drawingCanvas, handleStrokeCountChange);
 const landmarkCtx = els.landmarkCanvas.getContext('2d');
@@ -92,6 +108,7 @@ const landmarkCtx = els.landmarkCanvas.getContext('2d');
 let animationFrameId = null;
 let captures = [];
 let selectedCapture = null;
+let currentGps = null;
 
 // Hold-to-confirm gesture tracking
 let holdState = {
@@ -254,7 +271,7 @@ function stopSession() {
   setPill(els.gestureStatusPill, 'idle', 'Gesture: None');
   els.metricFps.textContent = '0';
   els.metricLatency.textContent = '0 ms';
-  els.metricPinch.textContent = '—';
+  els.metricFingers.textContent = '—';
 }
 
 // ---------- Per-Frame Detection & AirCanvas Loop ----------
@@ -286,13 +303,21 @@ function startLoop() {
 }
 
 function processDetectionFrame(detection, now) {
-  const { landmarks, latencyMs } = detection;
+  const { landmarks, worldLandmarks, latencyMs } = detection;
   if (latencyMs > 0) {
     els.metricLatency.textContent = `${latencyMs.toFixed(1)} ms`;
   }
 
-  const { stabilizedGesture, pinchRatio } = gestureRecognizer.recognize(landmarks);
-  els.metricPinch.textContent = pinchRatio !== null ? pinchRatio.toFixed(2) : '—';
+  const aspectRatio =
+    els.video.videoWidth && els.video.videoHeight
+      ? els.video.videoWidth / els.video.videoHeight
+      : 16 / 9;
+
+  const { stabilizedGesture, extendedCount } = gestureRecognizer.recognize(landmarks, {
+    worldLandmarks,
+    aspectRatio,
+  });
+  els.metricFingers.textContent = extendedCount !== null ? String(extendedCount) : '—';
 
   const hasHand = Boolean(landmarks);
   setPill(
@@ -301,30 +326,23 @@ function processDetectionFrame(detection, now) {
     hasHand ? 'Hand: Detected' : 'Hand: Not Detected'
   );
 
-  // Map fingertip to AirCanvas pixel coordinates
+  // Map index fingertip (#8) to AirCanvas pixel coordinates
   let cursorPoint = null;
   if (landmarks) {
     const canvasW = els.drawingCanvas.width;
     const canvasH = els.drawingCanvas.height;
     const mirrored = camera.isMirrored;
 
-    // Use midpoint of thumb (#4) & index (#8) while pinching for steady strokes,
-    // and index fingertip (#8) while pointing.
-    const rawX =
-      stabilizedGesture === GESTURES.PINCH
-        ? (landmarks[4].x + landmarks[8].x) / 2
-        : landmarks[8].x;
-    const rawY =
-      stabilizedGesture === GESTURES.PINCH
-        ? (landmarks[4].y + landmarks[8].y) / 2
-        : landmarks[8].y;
-
+    const rawX = landmarks[8].x;
+    const rawY = landmarks[8].y;
     const px = mirrored ? (1 - rawX) * canvasW : rawX * canvasW;
     const py = rawY * canvasH;
 
-    if (stabilizedGesture === GESTURES.PINCH) {
+    if (stabilizedGesture === GESTURES.POINTING) {
+      // 1 Finger (Pointing) -> Draw on AirCanvas
       cursorPoint = airCanvas.drawPoint(px, py);
     } else {
+      // 2 Fingers (Peace) / Open Palm / Other -> Lift pen & hover
       airCanvas.endStroke();
       cursorPoint = { x: px, y: py };
     }
@@ -401,10 +419,14 @@ function updateGestureUI(gesture) {
   highlightGestureGuide(gesture);
 
   els.hudGestureName.textContent = label;
-  if (gesture === GESTURES.PINCH) {
+  if (gesture === GESTURES.POINTING) {
     setPill(els.gestureStatusPill, 'drawing', `Gesture: ${label}`);
     els.hudModeTag.textContent = 'DRAW';
     els.hudModeTag.dataset.mode = 'DRAW';
+  } else if (gesture === GESTURES.PEACE) {
+    setPill(els.gestureStatusPill, 'active', `Gesture: ${label}`);
+    els.hudModeTag.textContent = 'CURSOR';
+    els.hudModeTag.dataset.mode = 'CURSOR';
   } else if (gesture === GESTURES.OPEN_PALM) {
     setPill(els.gestureStatusPill, 'idle', `Gesture: ${label}`);
     els.hudModeTag.textContent = 'PAUSED';
@@ -413,10 +435,6 @@ function updateGestureUI(gesture) {
     setPill(els.gestureStatusPill, 'warning', `Gesture: ${label}`);
     els.hudModeTag.textContent = 'ACTION';
     els.hudModeTag.dataset.mode = 'ACTION';
-  } else if (gesture === GESTURES.POINTING) {
-    setPill(els.gestureStatusPill, 'active', `Gesture: ${label}`);
-    els.hudModeTag.textContent = 'CURSOR';
-    els.hudModeTag.dataset.mode = 'CURSOR';
   } else {
     setPill(els.gestureStatusPill, 'idle', 'Gesture: None');
     els.hudModeTag.textContent = 'IDLE';
@@ -456,6 +474,143 @@ function selectCapture(capture) {
   els.downloadLatestBtn.href = capture.dataUrl;
   els.downloadLatestBtn.download = capture.filename;
   els.capturePreviewActions.hidden = false;
+  updateEvidenceIndicator();
+}
+
+function updateEvidenceIndicator() {
+  if (selectedCapture) {
+    els.evidenceIndicator.dataset.ready = 'true';
+    els.evidenceIndicator.innerHTML = `Attached evidence: <strong>${selectedCapture.filename}</strong> (${selectedCapture.strokeCount} stroke${selectedCapture.strokeCount === 1 ? '' : 's'})`;
+  } else {
+    els.evidenceIndicator.dataset.ready = 'false';
+    els.evidenceIndicator.innerHTML =
+      'No captured image selected yet. Click <strong>Capture Annotated Image</strong> above first.';
+  }
+}
+
+// ---------- GPS & Inspection Report Submission (Section 4) ----------
+
+function setGpsUI(state, badgeText, coordsText) {
+  els.gpsStatusBadge.dataset.state = state;
+  els.gpsStatusBadge.textContent = badgeText;
+  els.gpsCoordsDisplay.textContent = coordsText;
+  els.clearGpsBtn.hidden = !currentGps;
+}
+
+function showReportFeedback(message, type = 'error', includeDashboardLink = false) {
+  els.reportFeedback.dataset.type = type;
+  els.reportFeedback.hidden = false;
+  els.reportFeedback.textContent = message;
+  if (includeDashboardLink) {
+    const link = document.createElement('a');
+    link.href = 'admin/dashboard.html';
+    link.textContent = 'Open Admin Dashboard →';
+    els.reportFeedback.appendChild(link);
+  }
+}
+
+function clearReportFeedback() {
+  els.reportFeedback.hidden = true;
+  els.reportFeedback.textContent = '';
+}
+
+async function handleGetGps() {
+  clearReportFeedback();
+  els.getGpsBtn.disabled = true;
+  setGpsUI('loading', 'GPS: Locating...', 'Requesting browser geolocation...');
+
+  try {
+    currentGps = await requestCurrentLocation();
+    setGpsUI(
+      'active',
+      `GPS: Attached (±${currentGps.accuracy}m)`,
+      `Latitude: ${currentGps.latitude.toFixed(6)} · Longitude: ${currentGps.longitude.toFixed(6)}`
+    );
+  } catch (err) {
+    currentGps = null;
+    setGpsUI('error', 'GPS: Unavailable', err.message);
+  } finally {
+    els.getGpsBtn.disabled = false;
+  }
+}
+
+function handleClearGps() {
+  currentGps = null;
+  setGpsUI('idle', 'GPS: Not Attached', 'Latitude: — · Longitude: —');
+}
+
+async function handleSubmitReport(event) {
+  event.preventDefault();
+  clearReportFeedback();
+
+  if (!selectedCapture) {
+    showReportFeedback(
+      'Please capture an annotated inspection image first before submitting.',
+      'error'
+    );
+    return;
+  }
+
+  const hazardCategory = els.hazardCategoryInput.value;
+  const severity = els.severityInput.value;
+
+  if (!hazardCategory) {
+    showReportFeedback('Please select a hazard category.', 'error');
+    els.hazardCategoryInput.focus();
+    return;
+  }
+  if (!severity) {
+    showReportFeedback('Please select a severity level.', 'error');
+    els.severityInput.focus();
+    return;
+  }
+
+  const originalLabel = els.submitReportBtn.textContent;
+  els.submitReportBtn.disabled = true;
+  els.submitReportBtn.textContent = 'Submitting Report...';
+
+  try {
+    const result = await submitInspectionReport({
+      hazardCategory,
+      severity,
+      locationSummary: els.locationSummaryInput.value,
+      inspectorName: els.inspectorNameInput.value,
+      description: els.descriptionInput.value,
+      latitude: currentGps ? currentGps.latitude : null,
+      longitude: currentGps ? currentGps.longitude : null,
+      imageDataUrl: selectedCapture.dataUrl,
+      filename: selectedCapture.filename,
+    });
+
+    const modeNote =
+      result.mode === 'supabase'
+        ? 'Uploaded to Supabase Storage & Database.'
+        : `Saved in local browser Demo Mode (${result.reportCode}).`;
+
+    showReportFeedback(`Inspection report submitted! ${modeNote}`, 'success', true);
+
+    // Reset text fields for next inspection while keeping Inspector ID convenient
+    els.hazardCategoryInput.value = '';
+    els.severityInput.value = '';
+    els.locationSummaryInput.value = '';
+    els.descriptionInput.value = '';
+  } catch (err) {
+    showReportFeedback(err.message || 'Unable to submit inspection report.', 'error');
+  } finally {
+    els.submitReportBtn.disabled = false;
+    els.submitReportBtn.textContent = originalLabel;
+  }
+}
+
+function initBackendModeBadge() {
+  const mode = getBackendMode();
+  if (mode === 'supabase') {
+    els.backendModeBadge.textContent = 'Supabase Connected';
+    els.backendModeBadge.className = 'badge badge-navy';
+  } else {
+    els.backendModeBadge.textContent = 'Demo Mode (Local Preview)';
+    els.backendModeBadge.className = 'badge badge-amber';
+  }
 }
 
 function renderCaptureTray() {
@@ -552,11 +707,15 @@ els.stabilityFramesInput.addEventListener('input', () => {
   gestureRecognizer.setStabilityFrames(frames);
 });
 
-els.pinchThresholdInput.addEventListener('input', () => {
-  const val = Number(els.pinchThresholdInput.value);
-  els.pinchThresholdValue.textContent = val.toFixed(2);
-  gestureRecognizer.setPinchThreshold(val);
+els.smoothingInput.addEventListener('input', () => {
+  const val = Number(els.smoothingInput.value);
+  els.smoothingValue.textContent = val.toFixed(2);
+  airCanvas.setSmoothing(val);
 });
+
+els.getGpsBtn.addEventListener('click', handleGetGps);
+els.clearGpsBtn.addEventListener('click', handleClearGps);
+els.reportForm.addEventListener('submit', handleSubmitReport);
 
 // Keyboard shortcuts for demo convenience
 window.addEventListener('keydown', (e) => {
@@ -565,10 +724,14 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    const tag = (e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     e.preventDefault();
     airCanvas.undo();
   }
 });
 
-// Initialize default canvas resolution for Mouse Test mode before camera starts
+// Initialize default canvas resolution & backend badge
 syncCanvasDimensions(1280, 720);
+initBackendModeBadge();
+updateEvidenceIndicator();

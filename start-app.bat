@@ -1,21 +1,27 @@
 @echo off
+setlocal
 title Street-Mark AirCanvas — Local Server
 cd /d "%~dp0"
 
+REM Pick the first free port starting at 8123 (avoids common 8080 conflicts & old browser cache)
+set PORT=8123
+for /f %%p in ('python -c "import socket;print(next(p for p in range(8123,8150) if socket.socket().connect_ex(('127.0.0.1',p))!=0))"') do set PORT=%%p
+
 echo ========================================================
-echo   Street-Mark AirCanvas (First Prototype)
-echo   Starting local server at http://127.0.0.1:8080
+echo   Street-Mark AirCanvas
+echo   Serving folder: %CD%
+echo   Live URL:       http://127.0.0.1:%PORT%/
 echo.
 echo   Keep this window OPEN while using the app.
 echo   Press Ctrl+C or close this window to stop the server.
 echo ========================================================
 echo.
 
-REM Open the browser automatically after a 1-second delay
-start "" cmd /c "timeout /t 1 /nobreak >nul && start http://127.0.0.1:8080"
+REM Wait 3 seconds so Python finishes binding before the browser opens
+start "" cmd /c "timeout /t 3 /nobreak >nul && start http://127.0.0.1:%PORT%/?v=%RANDOM%"
 
-REM Start Python HTTP server bound explicitly to IPv4 localhost
-python -m http.server 8080 --bind 127.0.0.1
+REM Run Python's standard HTTP server
+python -m http.server %PORT% --bind 127.0.0.1
 
 echo.
 echo Server stopped.

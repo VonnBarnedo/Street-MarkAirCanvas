@@ -60,6 +60,10 @@ export class AirCanvas {
     this.brushSize = Math.max(2, Math.min(24, Number(size) || 6));
   }
 
+  setSmoothing(alpha) {
+    this.smoothingAlpha = Math.max(0.15, Math.min(0.85, Number(alpha) || 0.45));
+  }
+
   /**
    * Smooth raw fingertip coordinates using exponential moving average.
    */

@@ -941,3 +941,236 @@ body {
     aspect-ratio: 4 / 3;
   }
 }
+
+/* ---------- Header Right & Admin Entry Link ---------- */
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-entry-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.admin-entry-link:hover {
+  background: var(--amber-500);
+  color: var(--bg-asphalt);
+  border-color: var(--amber-500);
+}
+
+/* ---------- Inspector Report Submission Form (Section 4) ---------- */
+.report-form-section {
+  padding: 16px;
+  background: var(--bg-surface);
+  border-top: 2px solid var(--border-default);
+}
+
+.report-form-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.report-form-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.report-form-sub {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.report-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.field-label abbr {
+  color: var(--danger-700);
+  text-decoration: none;
+  font-weight: 800;
+}
+
+.form-control {
+  width: 100%;
+  padding: 9px 11px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--navy-700);
+  box-shadow: 0 0 0 3px var(--navy-100);
+}
+
+textarea.form-control {
+  resize: vertical;
+  min-height: 64px;
+  font-weight: 500;
+}
+
+.gps-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
+  border: 2px solid var(--border-default);
+  margin-bottom: 12px;
+}
+
+.gps-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.gps-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.gps-badge[data-state="active"] {
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.gps-badge[data-state="loading"] {
+  background: var(--amber-100);
+  color: #92400e;
+}
+
+.gps-badge[data-state="error"] {
+  background: var(--danger-100);
+  color: var(--danger-700);
+}
+
+.gps-coords {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.gps-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.report-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.evidence-indicator {
+  flex: 1;
+  min-width: 220px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.83rem;
+  font-weight: 600;
+  background: var(--amber-100);
+  color: #92400e;
+  border: 1.5px solid var(--amber-600);
+}
+
+.evidence-indicator[data-ready="true"] {
+  background: var(--success-100);
+  color: var(--success-700);
+  border-color: var(--success-700);
+}
+
+.report-feedback {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+}
+
+.report-feedback[data-type="success"] {
+  background: var(--success-100);
+  color: var(--success-700);
+  border-color: var(--success-700);
+}
+
+.report-feedback[data-type="error"] {
+  background: var(--danger-100);
+  color: var(--danger-700);
+  border-color: var(--danger-700);
+}
+
+.report-feedback a {
+  color: inherit;
+  text-decoration: underline;
+  margin-left: 6px;
+}
+
+@media (max-width: 680px) {
+  .report-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-entry-link {
+    width: 100%;
+  }
+}

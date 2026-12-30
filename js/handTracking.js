@@ -81,14 +81,14 @@ export class HandTracker {
   }
 
   /**
-   * Detect hand landmarks for the current video frame.
+   * Detect hand landmarks (2D normalized + 3D world metric) for the current video frame.
    * @param {HTMLVideoElement} video
    * @param {number} timestampMs
-   * @returns {{landmarks: Array<{x:number,y:number,z:number}>|null, handedness: string|null, latencyMs: number}}
+   * @returns {{landmarks: Array<{x:number,y:number,z:number}>|null, worldLandmarks: Array<{x:number,y:number,z:number}>|null, handedness: string|null, latencyMs: number}|null}
    */
   detect(video, timestampMs) {
     if (!this.isReady || !this.handLandmarker || video.readyState < 2) {
-      return { landmarks: null, handedness: null, latencyMs: 0 };
+      return { landmarks: null, worldLandmarks: null, handedness: null, latencyMs: 0 };
     }
 
     if (video.currentTime === this.lastVideoTime) {
@@ -101,9 +101,10 @@ export class HandTracker {
     const latencyMs = performance.now() - start;
 
     const landmarks = result.landmarks?.[0] || null;
+    const worldLandmarks = result.worldLandmarks?.[0] || null;
     const handedness = result.handednesses?.[0]?.[0]?.categoryName || null;
 
-    return { landmarks, handedness, latencyMs };
+    return { landmarks, worldLandmarks, handedness, latencyMs };
   }
 
   /**
@@ -152,7 +153,7 @@ export class HandTracker {
         const pt = landmarks[i];
         const x = mapX(pt.x);
         const y = mapY(pt.y);
-        const isKeyTip = i === 4 || i === 8;
+        const isKeyTip = i === 8 || (i === 12 && gesture === 'PEACE');
 
         ctx.beginPath();
         ctx.arc(x, y, isKeyTip ? 7 : 4.5, 0, Math.PI * 2);
@@ -165,9 +166,9 @@ export class HandTracker {
       ctx.restore();
     }
 
-    // Draw prominent AirCanvas annotation cursor when pointing or pinching
-    if (cursorPoint && (gesture === 'POINTING' || gesture === 'PINCH')) {
-      const isDrawing = gesture === 'PINCH';
+    // Draw prominent AirCanvas annotation cursor when drawing (POINTING) or hovering (PEACE)
+    if (cursorPoint && (gesture === 'POINTING' || gesture === 'PEACE')) {
+      const isDrawing = gesture === 'POINTING';
       ctx.save();
       ctx.beginPath();
       ctx.arc(
@@ -177,10 +178,10 @@ export class HandTracker {
         0,
         Math.PI * 2
       );
-      ctx.fillStyle = isDrawing ? brushColor : 'rgba(255, 255, 255, 0.25)';
+      ctx.fillStyle = isDrawing ? brushColor : 'rgba(255, 255, 255, 0.28)';
       ctx.fill();
       ctx.lineWidth = 3;
-      ctx.strokeStyle = isDrawing ? '#0F172A' : '#F59E0B';
+      ctx.strokeStyle = isDrawing ? '#0F172A' : '#2563EB';
       ctx.stroke();
 
       // Inner crosshair dot

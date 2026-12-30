@@ -14,22 +14,25 @@
       <div class="brand-badge" aria-hidden="true"></div>
       <div class="brand-text">
         <h1>Street-Mark AirCanvas</h1>
-        <p class="subtitle">AI-Assisted Touchless Infrastructure Inspection &middot; First Prototype</p>
+        <p class="subtitle">AI-Assisted Touchless Infrastructure Inspection &amp; Reporting System</p>
       </div>
     </div>
 
-    <div class="header-status-group" role="status" aria-live="polite">
-      <div class="status-pill" id="cameraStatusPill" data-state="idle">
-        <span class="status-dot"></span>
-        <span class="status-label">Camera: Off</span>
+    <div class="header-right">
+      <div class="header-status-group" role="status" aria-live="polite">
+        <div class="status-pill" id="cameraStatusPill" data-state="idle">
+          <span class="status-dot"></span>
+          <span class="status-label">Camera: Off</span>
+        </div>
+        <div class="status-pill" id="handStatusPill" data-state="idle">
+          <span class="status-dot"></span>
+          <span class="status-label">Hand: Waiting</span>
+        </div>
+        <div class="status-pill gesture-pill" id="gestureStatusPill" data-state="idle">
+          <span class="status-label">Gesture: None</span>
+        </div>
       </div>
-      <div class="status-pill" id="handStatusPill" data-state="idle">
-        <span class="status-dot"></span>
-        <span class="status-label">Hand: Waiting</span>
-      </div>
-      <div class="status-pill gesture-pill" id="gestureStatusPill" data-state="idle">
-        <span class="status-label">Gesture: None</span>
-      </div>
+      <a class="admin-entry-link" href="admin/dashboard.html">Admin Dashboard</a>
     </div>
   </header>
 
@@ -141,6 +144,112 @@
 
       <!-- Live Error / System Notice Banner -->
       <div class="notice-banner" id="noticeBanner" role="alert" hidden></div>
+
+      <!-- Inspector Report Submission Form (Section 4) -->
+      <section class="report-form-section" aria-labelledby="reportFormHeading">
+        <div class="report-form-header">
+          <div>
+            <h2 id="reportFormHeading">Submit Inspection Report</h2>
+            <p class="report-form-sub">
+              Capture an annotated hazard image above, attach GPS coordinates, and submit for administrative review.
+            </p>
+          </div>
+          <span class="badge badge-amber" id="backendModeBadge">Demo Mode</span>
+        </div>
+
+        <form id="inspectionReportForm" novalidate>
+          <div class="report-form-grid">
+            <label class="field-group" for="hazardCategoryInput">
+              <span class="field-label">Hazard Category <abbr title="Required">*</abbr></span>
+              <select id="hazardCategoryInput" name="hazardCategory" class="form-control" required>
+                <option value="">Select hazard type...</option>
+                <option value="Road Pothole">Road Pothole</option>
+                <option value="Cracked Pavement">Cracked Pavement</option>
+                <option value="Damaged Sidewalk">Damaged Sidewalk</option>
+                <option value="Drainage Concern">Drainage Concern</option>
+                <option value="Damaged Signage / Guardrail">Damaged Signage / Guardrail</option>
+                <option value="Road Obstruction">Road Obstruction</option>
+                <option value="Other Infrastructure Hazard">Other Infrastructure Hazard</option>
+              </select>
+            </label>
+
+            <label class="field-group" for="severityInput">
+              <span class="field-label">Severity Level <abbr title="Required">*</abbr></span>
+              <select id="severityInput" name="severity" class="form-control" required>
+                <option value="">Select severity...</option>
+                <option value="High">High — Immediate hazard</option>
+                <option value="Medium">Medium — Needs scheduled repair</option>
+                <option value="Low">Low — Minor surface issue</option>
+              </select>
+            </label>
+
+            <label class="field-group" for="locationSummaryInput">
+              <span class="field-label">Location / Street Summary</span>
+              <input
+                type="text"
+                id="locationSummaryInput"
+                name="locationSummary"
+                class="form-control"
+                placeholder="e.g., Rizal Avenue, Pasay City"
+                maxlength="140"
+              />
+            </label>
+
+            <label class="field-group" for="inspectorNameInput">
+              <span class="field-label">Inspector ID / Name</span>
+              <input
+                type="text"
+                id="inspectorNameInput"
+                name="inspectorName"
+                class="form-control"
+                placeholder="e.g., Inspector 01"
+                value="Inspector 01"
+                maxlength="60"
+              />
+            </label>
+
+            <label class="field-group field-full" for="descriptionInput">
+              <span class="field-label">Hazard Description</span>
+              <textarea
+                id="descriptionInput"
+                name="description"
+                class="form-control"
+                rows="2"
+                placeholder="Describe road condition, lane impact, or safety notes..."
+                maxlength="500"
+              ></textarea>
+            </label>
+          </div>
+
+          <!-- GPS Location Bar -->
+          <div class="gps-bar">
+            <div class="gps-info">
+              <span class="gps-badge" id="gpsStatusBadge" data-state="idle">GPS: Not Attached</span>
+              <span class="gps-coords" id="gpsCoordsDisplay">Latitude: — &middot; Longitude: —</span>
+            </div>
+            <div class="gps-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="getGpsBtn">
+                Attach GPS Location
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="clearGpsBtn" hidden>
+                Clear GPS
+              </button>
+            </div>
+          </div>
+
+          <!-- Evidence & Submit Row -->
+          <div class="report-submit-row">
+            <div class="evidence-indicator" id="evidenceIndicator" data-ready="false">
+              No captured image selected yet. Click <strong>Capture Annotated Image</strong> above first.
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" id="submitReportBtn">
+              Submit Inspection Report
+            </button>
+          </div>
+
+          <div class="report-feedback" id="reportFeedback" role="status" aria-live="polite" hidden></div>
+        </form>
+      </section>
     </section>
 
     <!-- Right Sidebar: Gesture Guide, Stabilization & Telemetry, Captured Preview -->
@@ -155,18 +264,18 @@
           <li class="gesture-item" data-gesture="POINTING">
             <div class="gesture-icon">☝️</div>
             <div class="gesture-info">
-              <strong>Pointing Finger</strong>
-              <span>Move annotation cursor</span>
-            </div>
-            <span class="gesture-state-tag">Cursor</span>
-          </li>
-          <li class="gesture-item" data-gesture="PINCH">
-            <div class="gesture-icon">🤏</div>
-            <div class="gesture-info">
-              <strong>Pinch (Thumb + Index)</strong>
+              <strong>Pointing (1 Finger)</strong>
               <span>Draw over camera feed</span>
             </div>
             <span class="gesture-state-tag">Draw</span>
+          </li>
+          <li class="gesture-item" data-gesture="PEACE">
+            <div class="gesture-icon">✌️</div>
+            <div class="gesture-info">
+              <strong>Peace Sign (2 Fingers)</strong>
+              <span>Move cursor without drawing</span>
+            </div>
+            <span class="gesture-state-tag">Cursor</span>
           </li>
           <li class="gesture-item" data-gesture="OPEN_PALM">
             <div class="gesture-icon">🖐️</div>
@@ -234,8 +343,8 @@
             <strong class="metric-value" id="metricLatency">0 ms</strong>
           </div>
           <div class="metric-box">
-            <span class="metric-label">Pinch Ratio</span>
-            <strong class="metric-value" id="metricPinch">—</strong>
+            <span class="metric-label">Fingers Up</span>
+            <strong class="metric-value" id="metricFingers">—</strong>
           </div>
           <div class="metric-box">
             <span class="metric-label">Strokes</span>
@@ -248,9 +357,9 @@
             <span>Stabilization Frames: <strong id="stabilityFramesValue">4</strong></span>
             <input type="range" id="stabilityFramesInput" min="1" max="10" value="4" />
           </label>
-          <label class="tuning-row" for="pinchThresholdInput">
-            <span>Pinch Sensitivity: <strong id="pinchThresholdValue">0.36</strong></span>
-            <input type="range" id="pinchThresholdInput" min="0.22" max="0.55" step="0.02" value="0.36" />
+          <label class="tuning-row" for="smoothingInput">
+            <span>Stroke Smoothing: <strong id="smoothingValue">0.45</strong></span>
+            <input type="range" id="smoothingInput" min="0.15" max="0.85" step="0.05" value="0.45" />
           </label>
         </div>
       </section>
