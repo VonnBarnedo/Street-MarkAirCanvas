@@ -13,8 +13,8 @@
  */
 
 export const SUPABASE_CONFIG = Object.freeze({
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://vpedckqawsywtzgeakly.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_nT9vVp3pCT4RMOuWk38_VA_8XakT1fy',
   STORAGE_BUCKET: 'inspection-images',
   INSPECTIONS_TABLE: 'inspections',
   ADMIN_TABLE: 'admin_users',
